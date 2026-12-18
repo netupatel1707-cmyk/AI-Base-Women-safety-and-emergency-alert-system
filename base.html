@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Women Safety AI{% endblock %} · AI Women Safety & Emergency Alert System</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{{ url_for('dashboard') }}"><span class="logo">♀</span> SafeHer <b>AI</b></a>
+  <nav>
+    {% set ep = request.endpoint %}
+    <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep=='dashboard' }}">Dashboard</a>
+    <a href="{{ url_for('safety_check') }}" class="{{ 'on' if ep=='safety_check' }}">Safety check</a>
+    <a href="{{ url_for('sos') }}" class="{{ 'on' if ep=='sos' }}" style="{{ '' if ep=='sos' else 'color:#ff9fcb;font-weight:700' }}">SOS</a>
+    <a href="{{ url_for('contacts_page') }}" class="{{ 'on' if ep=='contacts_page' }}">Contacts</a>
+    <a href="{{ url_for('alerts_page') }}" class="{{ 'on' if ep in ('alerts_page','alert_detail') }}">Alerts</a>
+    <a href="{{ url_for('accuracy') }}" class="{{ 'on' if ep=='accuracy' }}">Model accuracy</a>
+    <a href="{{ url_for('data_page') }}" class="{{ 'on' if ep=='data_page' }}">Data</a>
+    <a href="{{ url_for('powerbi_page') }}" class="{{ 'on' if ep=='powerbi_page' }}">Power BI</a>
+    <a href="{{ url_for('about') }}" class="{{ 'on' if ep=='about' }}">About</a>
+  </nav>
+  <span class="engine">{{ model_badge }}</span>
+</header>
+<div class="simbar"><b>SIMULATION MODE</b> · SOS alerts, messages and calls are only recorded on this computer. Nothing is sent to anyone. In a real emergency call <b>112</b>.
+{% if checkin and checkin.status == 'Active' %} · <a href="{{ url_for('sos') }}">Safe-walk timer running until {{ checkin.due_at[11:16] }}</a>{% endif %}</div>
+<main>
+{% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
+{% block body %}{% endblock %}
+</main>
+<footer>Data: National Crime Records Bureau (NCRB), “Crime in India” – district-wise crimes committed against women 2001–2013, Open Government Data Platform India (data.gov.in), NDSAP / Government Open Data License – India. SDG 5 · Gender Equality (5.2 violence against women) · SDG 16 · Peace, Justice and Strong Institutions · SDG 11 · Safe cities.</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

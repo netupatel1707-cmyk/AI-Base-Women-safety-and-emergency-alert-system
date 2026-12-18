@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block title %}About{% endblock %}
+{% block body %}
+<h1>About this project</h1>
+<div class="grid2">
+<section class="card prose">
+<h2>What it is</h2>
+<p>An AI-based women safety and emergency alert system built with Flask. It combines a <b>risk forecast</b> learnt from 13 years of real NCRB crime data with <b>emergency tools</b>: an SOS button with location, trusted contacts, a safe-walk timer, a fake-call escape and a list of helplines.</p>
+<h2>The AI</h2>
+<p>A gradient-boosted decision-tree model (scikit-learn) forecasts each district's crimes against women for the next year from its last four years, each crime head, its trend and the state and national trend. The forecast becomes a risk level and a 0–100 safety score. Tested on {{ m.test_period }}, unseen in training: R² {{ '%.3f'|format(m.model.R2) }}, risk level correct {{ m.model.Level_accuracy_pct }}% (within one level {{ m.model.Level_within1_pct }}%).</p>
+<h2>Safety by design</h2>
+<ul><li><b>Simulation only.</b> No SMS, e-mail, WhatsApp or call is ever sent; alerts go to a local outbox. There is no code that contacts a gateway.</li>
+<li>Contacts and alerts stay in <code>instance/safety.db</code> on this computer. The Power BI feed leaves out names, numbers, messages and GPS.</li>
+<li>Location is read only when you open the SOS page and allow it in the browser.</li></ul>
+<h2>Limitations</h2>
+<ul><li>The data counts <i>registered</i> cases. Higher numbers can mean more crime, a larger population or better reporting; lower numbers can hide under-reporting.</li>
+<li>District level only, yearly, up to 2013: it cannot rate a street, a time of day or today's situation.</li>
+<li>From 2014 NCRB changed the crime heads (new offences after the 2013 amendment), so later years are not mixed in.</li></ul>
+</section>
+<section class="card prose">
+<h2>Data source and licence</h2>
+<p>National Crime Records Bureau (NCRB), Ministry of Home Affairs, <i>Crime in India</i>: “District-wise crimes committed against women during 2001–2012” and “… during 2013”, published on the Open Government Data (OGD) Platform India, <a href="https://data.gov.in/resource/district-wise-crimes-committed-against-women-during-2013">data.gov.in</a>, under the National Data Sharing and Accessibility Policy (NDSAP); reuse is permitted with attribution under the Government Open Data License – India.</p>
+<h2>SDGs</h2>
+<p><b>SDG 5</b> Gender Equality (target 5.2: eliminate violence against women and girls) · <b>SDG 16</b> Peace, Justice and Strong Institutions (16.1) · <b>SDG 11</b> Sustainable Cities (11.7: safe public spaces for women).</p>
+<h2>Helplines (India)</h2>
+<ul class="help">{% for n, d in helplines %}<li><b>{{ n }}</b><span>{{ d }}</span></li>{% endfor %}</ul>
+</section>
+</div>
+{% endblock %}

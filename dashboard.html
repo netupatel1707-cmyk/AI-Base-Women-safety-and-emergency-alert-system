@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import scale %}{% block title %}Dashboard{% endblock %}
+{% block body %}
+<h1>Crimes against women in India <small>NCRB district data, {{ kpis.years }}</small></h1>
+<p class="sub">{{ kpis.cases }} registered cases across {{ kpis.districts }} police districts. The AI learns each district's pattern and forecasts {{ fy }} to rate how safe an area is.</p>
+<div class="kpis">
+  <div class="kpi"><span>Cases registered</span><b>{{ kpis.cases }}</b><small>{{ kpis.years }}, 7 crime heads</small></div>
+  <div class="kpi"><span>Cases in {{ ly }}</span><b>{{ kpis.last }}</b><small>{{ kpis.growth }} more than 2001</small></div>
+  <div class="kpi"><span>Most common crime</span><b style="font-size:18px">{{ kpis.top_head }}</b><small>in {{ ly }}</small></div>
+  <div class="kpi warn"><span>Very high risk districts</span><b>{{ kpis.very_high }}</b><small>AI forecast for {{ fy }} (600+ cases)</small></div>
+  <div class="kpi"><span>AI accuracy (unseen years)</span><b>{{ '%.1f'|format(m.model.Level_accuracy_pct) }}%</b><small>risk level correct · R² {{ '%.3f'|format(m.model.R2) }}</small></div>
+</div>
+<section class="card">
+  <h2>National trend by crime head <small>· registered cases per year</small></h2>
+  {{ svg(trend) }}
+  <p class="note">The 2013 jump (+27%) followed the December 2012 Delhi case and the Criminal Law (Amendment) Act 2013. More women came forward and police registered more cases, so part of the rise reflects better reporting.</p>
+</section>
+<div class="grid2">
+<section class="card"><h2>All crimes against women per year</h2>{{ svg(total_bar) }}</section>
+<section class="card"><h2>AI risk levels for {{ fy }} <small>· regular police districts</small></h2>{{ svg(lvl_chart) }}{{ scale() }}</section>
+</div>
+<div class="grid2">
+<section class="card"><h2>Districts with the most cases in {{ ly }} <small>· excluding railway and special units</small></h2>{{ svg(top_chart) }}
+<p class="note">These are counts, not rates: large cities and populous districts have more cases. Open <a href="{{ url_for('safety_check') }}">Safety check</a> for any district.</p></section>
+<section class="card"><h2>Cases by state and year</h2>{{ svg(heat) }}</section>
+</div>
+{% endblock %}

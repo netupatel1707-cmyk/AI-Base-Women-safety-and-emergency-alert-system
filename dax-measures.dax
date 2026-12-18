@@ -1,0 +1,125 @@
+// ============================================================================
+// AI Women Safety & Emergency Alert System - DAX
+// 1) Modeling > New table: Years (below).
+// 2) Model view relationships (single direction, many -> one):
+//      Crimes[year]        -> Years[Year]
+//      DistrictYear[year]  -> Years[Year]
+//      Backtest[year]      -> Years[Year]
+//    RiskForecast, ModelMetrics, FeatureImportance and Alerts stay unrelated.
+// 3) Home > Enter data > name it "_Measures" (one empty column), then
+//    Modeling > New measure for each measure below. Delete the empty column after.
+// 4) Calculated columns: select the table named in the header > New column.
+// ============================================================================
+
+
+// ---------------------------------------------------------------- Years table
+Years =
+ADDCOLUMNS (
+    GENERATESERIES ( MIN ( Crimes[year] ), MAX ( Crimes[year] ), 1 ),
+    "Year", [Value],
+    "Period", IF ( [Value] >= 2012, "Test years (unseen by AI)", "Training years" )
+)
+// Then delete nothing: [Value] and [Year] are the same; hide [Value].
+
+
+// ---------------------------------------------------------------- Crime measures
+Total Cases =
+SUM ( Crimes[cases] )
+
+Rape Cases =
+CALCULATE ( [Total Cases], Crimes[crime_head] = "Rape" )
+
+Cruelty Cases =
+CALCULATE ( [Total Cases], Crimes[crime_head] = "Cruelty by husband/relatives" )
+
+Districts Reporting =
+DISTINCTCOUNT ( DistrictYear[district] )
+
+Cases Previous Year =
+VAR y = SELECTEDVALUE ( Years[Year] )
+RETURN
+    CALCULATE ( [Total Cases], REMOVEFILTERS ( Years ), Years[Year] = y - 1 )
+
+YoY Change % =
+DIVIDE ( [Total Cases] - [Cases Previous Year], [Cases Previous Year] )
+
+Change Since 2001 % =
+VAR first = CALCULATE ( [Total Cases], REMOVEFILTERS ( Years ), Years[Year] = 2001 )
+VAR last  = CALCULATE ( [Total Cases], REMOVEFILTERS ( Years ), Years[Year] = 2013 )
+RETURN
+    DIVIDE ( last - first, first )
+
+Share of Cases % =
+DIVIDE ( [Total Cases], CALCULATE ( [Total Cases], REMOVEFILTERS ( Crimes[crime_head] ) ) )
+
+Avg Cases per District =
+DIVIDE ( SUM ( DistrictYear[total] ), [Districts Reporting] )
+
+
+// ---------------------------------------------------------------- Risk forecast measures
+Forecast Cases =
+SUM ( RiskForecast[forecast] )
+
+Very High Risk Districts =
+CALCULATE ( COUNTROWS ( RiskForecast ), RiskForecast[level] = "Very high", RiskForecast[special_unit] = 0 )
+
+High or Very High Districts =
+CALCULATE ( COUNTROWS ( RiskForecast ),
+    RiskForecast[level] IN { "High", "Very high" }, RiskForecast[special_unit] = 0 )
+
+Avg Safety Score =
+CALCULATE ( AVERAGE ( RiskForecast[safety_score] ), RiskForecast[special_unit] = 0 )
+
+Forecast Change % =
+DIVIDE ( SUM ( RiskForecast[forecast] ) - SUM ( RiskForecast[cases_last_year] ), SUM ( RiskForecast[cases_last_year] ) )
+
+// Colour for conditional formatting (Format > Cell elements / Data colours > fx > Field value)
+Risk Colour =
+SWITCH ( SELECTEDVALUE ( RiskForecast[level] ),
+    "Low", "#2E9E4F", "Moderate", "#C99A00", "High", "#E07A1F", "Very high", "#D64545", "#999999" )
+
+
+// ---------------------------------------------------------------- AI accuracy measures
+Actual (test) =
+SUM ( Backtest[actual] )
+
+Predicted (AI) =
+SUM ( Backtest[predicted] )
+
+AI Accuracy % =
+1 - DIVIDE ( SUM ( Backtest[abs_error] ), SUM ( Backtest[actual] ) )
+
+Baseline Accuracy % =
+1 - DIVIDE ( SUMX ( Backtest, ABS ( Backtest[baseline_last_year] - Backtest[actual] ) ), SUM ( Backtest[actual] ) )
+
+AI Gain vs Baseline (pts) =
+( [AI Accuracy %] - [Baseline Accuracy %] ) * 100
+
+Risk Level Correct % =
+AVERAGE ( Backtest[level_correct] )
+
+AI MAE =
+AVERAGE ( Backtest[abs_error] )
+
+R2 (AI) =
+CALCULATE ( MAX ( ModelMetrics[R2] ), ModelMetrics[is_ai] = 1 )
+
+
+// ---------------------------------------------------------------- SOS alert measures (simulated)
+Alerts =
+COUNTROWS ( Alerts )
+
+Real-test Alerts =
+CALCULATE ( COUNTROWS ( Alerts ), Alerts[is_demo] = 0 )
+
+Resolved % =
+DIVIDE ( CALCULATE ( COUNTROWS ( Alerts ), Alerts[is_resolved] = 1 ), [Alerts] )
+
+Avg Response (min) =
+AVERAGE ( Alerts[response_minutes] )
+
+Evening Alerts % =
+DIVIDE ( CALCULATE ( [Alerts], Alerts[time_band] = "Evening (18-24)" ), [Alerts] )
+
+Open Alerts =
+CALCULATE ( [Alerts], Alerts[is_resolved] = 0 )

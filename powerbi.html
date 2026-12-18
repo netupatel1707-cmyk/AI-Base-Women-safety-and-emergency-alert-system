@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Power BI{% endblock %}
+{% block body %}
+<h1>Power BI Desktop</h1>
+<p class="sub">Live CSV feeds from this app{% if key %} (protected: add <code>?key=…</code>){% endif %}. A ready copy of every table is in <code>powerbi/sample-data/</code> for offline use.</p>
+<section class="card">
+<table class="t"><tr><th>Table</th><th class="num">Rows</th><th>Feed</th></tr>
+{% for t in tables %}<tr><td><b>{{ t }}</b></td><td class="num">{{ '{:,}'.format(sizes[t]) }}</td><td><a href="{{ url_for('powerbi_csv', name=t) }}"><code>/api/powerbi/{{ t }}.csv</code></a></td></tr>{% endfor %}
+</table>
+<p style="margin-top:12px"><a class="btn" href="{{ url_for('powerbi_zip') }}">Download all as ZIP</a></p>
+<p class="note">The Alerts feed has no names, phone numbers, messages or GPS coordinates, only time, trigger, area, risk level and status.</p>
+</section>
+<section class="card prose">
+<h2>Steps</h2>
+<ol class="steps">
+<li>Power BI Desktop › <b>Home › Transform data</b> › New Source › <b>Blank Query</b> › Advanced Editor. Paste each block from <code>powerbi/power-query.m</code> and rename the query to its header name.</li>
+<li>Set <code>UseCsvFolder</code> = false and <code>ServerUrl</code> = <code>http://127.0.0.1:5000</code> (live), or true with <code>CsvFolder</code> = the sample-data folder (offline). Close &amp; Apply.</li>
+<li>Add the Year table, relationships and measures from <code>powerbi/dax-measures.dax</code>.</li>
+<li>Build the four report pages in <code>powerbi/dashboard-layout.md</code>: National overview, District risk map, AI model accuracy, SOS alerts.</li>
+</ol>
+</section>
+{% endblock %}

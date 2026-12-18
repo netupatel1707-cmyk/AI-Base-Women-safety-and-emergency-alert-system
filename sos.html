@@ -1,0 +1,82 @@
+{% extends "base.html" %}{% from "_macros.html" import area_picker %}{% block title %}SOS{% endblock %}
+{% block body %}
+<h1>Emergency SOS <small>test mode: nothing is sent</small></h1>
+<p class="sub">Press SOS (or press the <b>S</b> key three times quickly). After a 5-second countdown you can cancel, the app records an alert with your location and shows the messages it <i>would</i> send to your trusted contacts and to 112.</p>
+<div class="grid2">
+<section class="card">
+<form id="sosForm" method="post" class="form" action="{{ url_for('sos') }}">
+  <input type="hidden" name="lat" id="lat"><input type="hidden" name="lon" id="lon"><input type="hidden" name="acc" id="acc">
+  <input type="hidden" name="trigger" id="trigger" value="SOS button">
+  <div style="grid-column:1/-1"><button type="button" class="sosbtn" id="sosBtn">SOS<small>press once · 5 s to cancel</small></button></div>
+  <label>Your name<input name="user_name" placeholder="e.g. Priya" maxlength="80"></label>
+  <label>Where are you? (optional)<input name="location_text" placeholder="e.g. MG Road metro, exit 2" maxlength="160"></label>
+  <label style="grid-column:1/-1">Message (optional)<textarea name="message" maxlength="300" placeholder="I feel unsafe, please call me"></textarea></label>
+  {{ area_picker(opts, sel_state, sel_district) }}
+  <div style="grid-column:1/-1" class="contacts-pick"><b style="font-size:13px">Alert these contacts</b><br>
+    {% for c in contacts %}<label><input type="checkbox" name="contacts" value="{{ c.id }}" checked> {{ c.name }} <small>({{ c.channel }})</small></label>{% else %}
+    <span class="empty">No trusted contacts yet. <a href="{{ url_for('contacts_page') }}">Add some</a>; the alert is still recorded with a simulated 112 call.</span>{% endfor %}
+  </div>
+  <p class="note" id="geo" style="grid-column:1/-1">Location: asking the browser…</p>
+</form>
+</section>
+<div>
+<section class="card">
+  <h2>Safe-walk timer <small>· alert contacts if you don't check in</small></h2>
+  {% if checkin and checkin.status == 'Active' %}
+    <div class="timer" id="timer">--:--</div>
+    <p class="note">Due at {{ checkin.due_at[11:16] }}{% if checkin.note %} · {{ checkin.note }}{% endif %}. If time runs out, a simulated alert is raised automatically.</p>
+    <form method="post" action="{{ url_for('checkin') }}" class="row">
+      <button class="btn" name="action" value="safe">I'm safe</button>
+      <button class="btn ghost" name="action" value="cancel">Cancel timer</button>
+    </form>
+  {% else %}
+  <form method="post" action="{{ url_for('checkin') }}" class="row">
+    <input type="hidden" name="action" value="start">
+    <label>Minutes<select name="minutes">{% for m in [1, 5, 10, 15, 20, 30, 45, 60] %}<option {{ 'selected' if m==15 }}>{{ m }}</option>{% endfor %}</select></label>
+    <label style="flex:1">Note<input name="note" placeholder="Walking home from the bus stop" maxlength="160"></label>
+    <button class="btn">Start timer</button>
+  </form>
+  {% endif %}
+  {% if checkins %}<table class="t" style="margin-top:10px">{% for c in checkins %}<tr><td><small>{{ c.started_at[5:16] }}</small></td><td>{{ c.note or '' }}</td><td><small>{{ c.status }}</small>{% if c.alert_id %} · <a href="{{ url_for('alert_detail', aid=c.alert_id) }}">alert</a>{% endif %}</td></tr>{% endfor %}</table>{% endif %}
+</section>
+<section class="card">
+  <h2>Fake incoming call <small>· a polite excuse to leave</small></h2>
+  <p class="note">Shows a full-screen incoming call with a ringtone, made in your browser. Nobody is called.</p>
+  <div class="row"><label>Caller<input id="fcName" value="Mom"></label><label>Delay<select id="fcDelay"><option value="0">now</option><option value="10">10 s</option><option value="30">30 s</option></select></label><button class="btn ghost" id="fcBtn" type="button">Start fake call</button></div>
+</section>
+<section class="card"><h2>Helplines (India)</h2><ul class="help">{% for n, d in helplines %}<li><b>{{ n }}</b><span>{{ d }}</span></li>{% endfor %}</ul></section>
+</div>
+</div>
+<div class="countdown" id="cd"><div><p>Sending a <b>simulated</b> SOS in</p><b id="cdN">5</b><p>Nothing will really be sent.</p><button class="btn" id="cdCancel" type="button" style="font-size:18px;padding:12px 30px">Cancel</button></div></div>
+<div class="fakecall" id="fc"><div class="avatar">☺</div><h2 id="fcWho">Mom</h2><p>incoming call…</p>
+<div class="acts"><button id="fcNo" style="background:#d64545">✕</button><button id="fcYes" style="background:#2e9e4f">✓</button></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const geo=document.getElementById('geo');
+if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{
+  lat.value=p.coords.latitude;lon.value=p.coords.longitude;acc.value=p.coords.accuracy;
+  geo.textContent=`Location: ${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} (±${Math.round(p.coords.accuracy)} m), will be added to the alert.`;
+},e=>{geo.textContent='Location: not shared ('+e.message+'). Type where you are above.';},{enableHighAccuracy:true,timeout:8000});}
+else geo.textContent='Location: this browser cannot share location.';
+let timer=null;
+function startSOS(trig){document.getElementById('trigger').value=trig;let n=5;cdN.textContent=n;cd.classList.add('on');
+  timer=setInterval(()=>{n--;cdN.textContent=n;if(n<=0){clearInterval(timer);sosForm.submit();}},1000);}
+sosBtn.onclick=()=>startSOS('SOS button');
+cdCancel.onclick=()=>{clearInterval(timer);cd.classList.remove('on');};
+let presses=[];document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;
+  if(e.key.toLowerCase()==='s'){const t=Date.now();presses=presses.filter(x=>t-x<1500);presses.push(t);if(presses.length>=3&&!cd.classList.contains('on')){presses=[];startSOS('Panic shortcut');}}});
+// fake call
+let ctx,osc,ring;
+function ringOn(){ctx=new (window.AudioContext||window.webkitAudioContext)();let on=true;
+  ring=setInterval(()=>{if(on){osc=ctx.createOscillator();const g=ctx.createGain();g.gain.value=.15;osc.frequency.value=480;osc.connect(g).connect(ctx.destination);osc.start();setTimeout(()=>osc.stop(),900);}on=!on;},1000);}
+function ringOff(){clearInterval(ring);if(ctx)ctx.close();fc.classList.remove('on');}
+fcBtn.onclick=()=>{setTimeout(()=>{fcWho.textContent=fcName.value||'Mom';fc.classList.add('on');ringOn();},(+fcDelay.value)*1000);};
+fcNo.onclick=ringOff;fcYes.onclick=()=>{ringOff();};
+{% if checkin and checkin.status == 'Active' %}
+async function tick(){const r=await fetch('{{ url_for("api_checkin") }}').then(r=>r.json());
+  if(!r.active){location.reload();return;}const s=r.seconds_left;timerEl.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+const timerEl=document.getElementById('timer');tick();setInterval(tick,1000);
+{% endif %}
+</script>
+{% endblock %}

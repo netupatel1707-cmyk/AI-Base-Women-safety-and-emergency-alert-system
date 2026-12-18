@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_macros.html" import lvl, scale, area_picker %}{% block title %}Safety check{% endblock %}
+{% block body %}
+<h1>Area safety check <small>AI risk forecast for {{ r.forecast_year }}</small></h1>
+<form class="form inline card" method="get">
+  {{ area_picker(opts, sel_state, sel_district, True) }}
+  <button class="btn" style="justify-self:start">Check this area</button>
+</form>
+<div class="grid2">
+<section class="card">
+  <h2>{{ title(r.district) }}, {{ title(r.state) }}{% if r.special_unit %} <span class="tag">railway / special police unit</span>{% endif %}</h2>
+  <div class="score">
+    {% set c = level_colours[r.level] %}
+    <div class="ring" style="background:{{ c }}">{{ r.safety_score if r.safety_score is not none else '–' }}<small>safety score</small></div>
+    <div>
+      <div>{{ lvl(r.level) }} risk</div>
+      <div class="big">{{ '{:,.0f}'.format(r.forecast) }} <small>cases expected in {{ r.forecast_year }}</small></div>
+      <div class="note">Likely range {{ '{:,.0f}'.format(r.low) }}–{{ '{:,.0f}'.format(r.high) }} (80%). {{ r.last_year }}: {{ '{:,}'.format(r.last_total) }} cases{% if r.trend_pct is not none %} · {{ '%+.0f'|format(r.trend_pct) }}% expected change{% endif %}.</div>
+      <div class="note">Rank {{ r.state_rank }} of {{ r.state_n }} units in {{ title(r.state) }} (1 = most cases).</div>
+    </div>
+  </div>
+  <p class="note">Safety score: 100 = the fewest forecast cases in India, 0 = the most (percentile among regular police districts). It compares registered cases, which also depend on population and on how readily cases are reported.</p>
+  <p><a class="btn danger" href="{{ url_for('sos', state=r.state, district=r.district) }}">Open SOS for this area</a></p>
+</section>
+<section class="card">
+  <h2>Safety advice for a {{ r.level|lower }} risk area</h2>
+  <ul class="prose">{% for t in tips %}<li>{{ t }}</li>{% endfor %}</ul>
+  <h2 style="margin-top:14px">Helplines (India)</h2>
+  <ul class="help">{% for n, d in helplines[:4] %}<li><b>{{ n }}</b><span>{{ d }}</span></li>{% endfor %}</ul>
+</section>
+</div>
+<section class="card">
+  <h2>History and AI forecast <small>· dashed line = AI forecasts made without seeing that year</small></h2>
+  {{ svg(line) }}{{ scale() }}
+</section>
+<section class="card">
+  <h2>Expected cases by crime head in {{ r.forecast_year }}</h2>
+  {{ svg(heads) }}
+  <p class="note">One AI model per crime head, trained the same way. Small numbers are uncertain.</p>
+</section>
+{% endblock %}

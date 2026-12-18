@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Trusted contacts{% endblock %}
+{% block body %}
+<h1>Trusted contacts</h1>
+<p class="sub">People who would be told when you press SOS. In this project they only appear in the simulated outbox; no message is ever sent to them. Stored only in <code>instance/safety.db</code> on this computer.</p>
+<div class="grid2 wide-left">
+<section class="card">
+<table class="t"><tr><th>Name</th><th>Relation</th><th>Phone</th><th>E-mail</th><th>Channel</th><th></th></tr>
+{% for c in contacts %}<tr><td>{{ c.name }}</td><td>{{ c.relation or '' }}</td><td>{{ c.phone or '' }}</td><td>{{ c.email or '' }}</td><td><span class="pill">{{ c.channel }}</span></td>
+<td><form method="post"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn sm danger">Remove</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="empty">No contacts yet. Add one on the right (use made-up numbers for a demo).</td></tr>{% endfor %}
+</table>
+</section>
+<section class="card">
+<h2>Add a contact</h2>
+<form method="post" class="form" style="grid-template-columns:1fr">
+  <label>Name<input name="name" required maxlength="80" placeholder="Anita Sharma"></label>
+  <label>Relation<input name="relation" maxlength="40" placeholder="Sister"></label>
+  <label>Phone<input name="phone" maxlength="24" placeholder="+91 98765 43210"></label>
+  <label>E-mail<input name="email" maxlength="120" placeholder="anita@example.com"></label>
+  <label>Alert by<select name="channel"><option>SMS</option><option>WhatsApp</option><option>Call</option><option>Email</option></select></label>
+  <button class="btn">Save contact</button>
+</form>
+<p class="note">Ask each person before adding them. A real deployment needs their consent to receive alerts.</p>
+</section>
+</div>
+{% endblock %}

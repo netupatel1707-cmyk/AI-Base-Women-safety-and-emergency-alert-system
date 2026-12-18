@@ -1,0 +1,31 @@
+AI-Based Women Safety and Emergency Alert System - model accuracy report
+==========================================================================
+Data : NCRB Crime in India, district-wise crimes committed against women (data.gov.in)
+       9,383 district-year rows, 828 police districts, 2001–2013
+Task : forecast the number of crimes against women a district registers NEXT year
+Train: forecasts for 2003–2011 (6,263 district-years)
+Test : forecasts for 2012 and 2013 (1,470 district-years, never seen in training)
+
+Model                                            R2    MAE   RMSE   Acc%  Level%  ±1 lvl%
+-----------------------------------------------------------------------------------------
+AI: gradient-boosted trees (this app)         0.875   72.9  143.6   79.0    79.9     99.9
+Baseline: Same as last year                   0.860   76.2  152.0   78.0    78.2     99.9
+Baseline: Average of last 3 years             0.831   87.0  167.2   74.9    74.9     99.9
+Baseline: Straight-line trend (last 2 years   0.801   92.6  181.0   73.3    76.1     98.9
+
+Per test year (AI): 2012: R2 0.926, Acc 84.1%, Level 85.5%, 2013: R2 0.836, Acc 75.1%, Level 74.4%
+
+Crime-head models (AI, test years):
+  Rape                             MAE   11.01   Acc  71.5%   (56,892 cases)
+  Kidnapping & abduction           MAE   17.44   Acc  70.6%   (87,297 cases)
+  Dowry deaths                     MAE    3.17   Acc  70.7%   (15,877 cases)
+  Assault to outrage modesty       MAE   27.25   Acc  64.3%   (112,293 cases)
+  Insult to modesty                MAE    7.04   Acc  51.6%   (21,363 cases)
+  Cruelty by husband/relatives     MAE   34.81   Acc  76.4%   (216,490 cases)
+  Importation of girls             MAE    0.06   Acc   n/a (too few cases)   (87 cases)
+
+R2     = share of the district-to-district variation the model explains (1.0 = perfect)
+MAE    = average miss in cases per district per year; RMSE = root mean squared error
+Acc%   = 100 - WAPE (total absolute error / total cases)
+Level% = districts whose predicted risk level (Low <100, Moderate <300, High <600,
+         Very high >=600 cases a year) matches the real one; ±1 lvl% = off by at most one level

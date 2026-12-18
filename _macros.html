@@ -1,0 +1,14 @@
+{% macro lvl(name) %}<span class="lvl {{ name.split(' ')[0] }}">{{ name }}</span>{% endmacro %}
+{% macro scale() %}<div class="scale"><span>{{ lvl('Low') }} under 100 cases a year</span><span>{{ lvl('Moderate') }} 100–299</span><span>{{ lvl('High') }} 300–599</span><span>{{ lvl('Very high') }} 600+</span></div>{% endmacro %}
+{% macro area_picker(opts, sel_state, sel_district, required=False) %}
+<label>State / UT<select name="state" id="selState">{% if not required %}<option value="">(not set)</option>{% endif %}</select></label>
+<label>Police district<select name="district" id="selDistrict"></select></label>
+<script>
+(function(){const O={{ opts|safe }}, s=document.getElementById('selState'), d=document.getElementById('selDistrict');
+const t=x=>x.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+Object.keys(O).sort().forEach(k=>s.add(new Option(t(k),k)));
+s.value={{ sel_state|tojson }}||s.value;
+function fill(){d.innerHTML='';(O[s.value]||[]).forEach(k=>d.add(new Option(t(k),k)));if({{ sel_district|tojson }})d.value={{ sel_district|tojson }};}
+s.addEventListener('change',()=>{fill();d.selectedIndex=0;});fill();})();
+</script>
+{% endmacro %}

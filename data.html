@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Data{% endblock %}
+{% block body %}
+<h1>The data <small>NCRB district-wise crimes against women</small></h1>
+<p class="sub">{{ '{:,}'.format(n) }} rows. Original files are in <code>data/</code>, unchanged; see <code>data/README.md</code> for source, licence and cleaning.</p>
+<form class="filters" method="get">
+  <select name="state"><option value="">All states / UTs</option>{% for s in states %}<option value="{{ s }}" {{ 'selected' if s==state }}>{{ s|title }}</option>{% endfor %}</select>
+  <select name="year"><option value="">All years</option>{% for y in years %}<option {{ 'selected' if y|string==year }}>{{ y }}</option>{% endfor %}</select>
+  <button class="btn sm">Filter</button>
+  <button class="btn sm ghost" name="download" value="1">Download CSV</button>
+</form>
+<section class="card" style="overflow-x:auto">
+<table class="t"><tr><th>State / UT</th><th>District</th><th>Year</th>{% for h in heads %}<th class="num">{{ labels[h] }}</th>{% endfor %}<th class="num">Total</th></tr>
+{% for r in rows %}<tr><td>{{ r.state|title }}</td><td>{{ r.district|title }}{% if r.special_unit %} <span class="tag">unit</span>{% endif %}</td><td>{{ r.year }}</td>{% for h in heads %}<td class="num">{{ '{:,}'.format(r[h]) }}</td>{% endfor %}<td class="num"><b>{{ '{:,}'.format(r.total) }}</b></td></tr>{% endfor %}
+</table>
+<p class="pager">{% if page>1 %}<a href="?state={{ state }}&year={{ year }}&page={{ page-1 }}">← previous</a> · {% endif %}page {{ page }} of {{ pages }}{% if page<pages %} · <a href="?state={{ state }}&year={{ year }}&page={{ page+1 }}">next →</a>{% endif %}</p>
+</section>
+{% endblock %}

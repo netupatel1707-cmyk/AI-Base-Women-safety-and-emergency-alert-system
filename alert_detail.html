@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Alert {{ a.id }}{% endblock %}
+{% block body %}
+<h1>Alert #{{ a.id }} <span class="status {{ 'ok' if a.resolved_at else 'sim' }}">{{ a.status }}</span></h1>
+<p class="sub">{{ a.created_at }} · {{ a.trigger }}{% if a.is_demo %} · <span class="tag">demo data</span>{% endif %}</p>
+<div class="grid2">
+<section class="card"><h2>What was recorded</h2>
+<table class="t kv">
+<tr><th>Name</th><td>{{ a.user_name or '–' }}</td></tr>
+<tr><th>Message</th><td>{{ a.message or '–' }}</td></tr>
+<tr><th>GPS location</th><td>{% if a.latitude is not none %}{{ '%.5f'|format(a.latitude) }}, {{ '%.5f'|format(a.longitude) }}{% if a.accuracy_m %} (±{{ a.accuracy_m|round|int }} m){% endif %}{% else %}not shared{% endif %}</td></tr>
+<tr><th>Place</th><td>{{ a.location_text or '–' }}</td></tr>
+<tr><th>Area</th><td>{% if a.district %}{{ title(a.district) }}, {{ title(a.state) }} · AI risk <span class="lvl {{ a.risk_level.split(' ')[0] }}">{{ a.risk_level }}</span>{% else %}–{% endif %}</td></tr>
+<tr><th>Resolved</th><td>{{ a.resolved_at or 'not yet' }}</td></tr>
+</table>
+{% if not a.resolved_at %}<form method="post" action="{{ url_for('alert_resolve', aid=a.id) }}" style="margin-top:12px"><button class="btn">I'm safe: mark resolved</button></form>{% endif %}
+</section>
+<section class="card"><h2>Simulated outbox <small>· what would be sent</small></h2>
+{% for o in outbox %}<div style="margin-bottom:10px"><b>{{ o.channel }}</b> → {{ o.recipient }} <small>{{ o.address or '' }}</small> <span class="status sim">{{ o.status }}</span>
+<div class="msg">{{ o.body }}</div></div>{% endfor %}
+</section>
+</div>
+<p><a href="{{ url_for('alerts_page') }}">← All alerts</a></p>
+{% endblock %}
